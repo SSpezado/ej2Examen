@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ABB Industrial Control | OPC UA Smart Gateway</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --abb-red: #ff000f;
+            --abb-dark: #0a0a0a;
+            --abb-gray: #1e1e1e;
+            --abb-accent: #323232;
+            --text-main: #ffffff;
+            --text-secondary: #999999;
+            --neon-green: #00ff88;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--abb-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background-image:
+                radial-gradient(circle at 50% 50%, rgba(255, 0, 15, 0.05) 0%, transparent 80%),
+                linear-gradient(rgba(10, 10, 10, 0.9), rgba(10, 10, 10, 0.9)),
+                url('https://www.transparenttextures.com/patterns/carbon-fibre.png');
+        }
+
+        .grid-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+        }
+
+        .main-container {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 2px solid var(--abb-red);
+            padding-bottom: 20px;
+            margin-bottom: 10px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -1px;
+            color: var(--text-main);
+        }
+
+        .header h1 span {
+            color: var(--abb-red);
+        }
+
+        .meta-info {
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            text-align: right;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 0, 15, 0.3);
+            transform: translateY(-8px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--abb-red);
+            box-shadow: 0 0 15px var(--abb-red);
+        }
+
+        h2 {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            letter-spacing: 1px;
+        }
+
+        .data-row {
+            margin-bottom: 25px;
+        }
+
+        .label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .value-display {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: var(--neon-green);
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        .unit {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            margin-left: 5px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            background: rgba(0, 255, 136, 0.1);
+            color: var(--neon-green);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            text-transform: uppercase;
+        }
+
+        .status-warning {
+            background: rgba(255, 0, 15, 0.1);
+            color: var(--abb-red);
+            border-color: rgba(255, 0, 15, 0.3);
+            box-shadow: 0 0 15px rgba(255, 0, 15, 0.2);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.05);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .control-area {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        input {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 12px 18px;
+            border-radius: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            flex: 1;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--abb-red);
+        }
+
+        button {
+            background: var(--abb-red);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+
+        button:hover {
+            filter: brightness(1.2);
+            box-shadow: 0 0 20px rgba(255, 0, 15, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 30px;
+            letter-spacing: 2px;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="grid-background"></div>
+
+    <main class="main-container">
+        <header class="header">
+            <h1>ABB <span>GATEWAY</span></h1>
+            <div class="meta-info">
+                OPC-UA CORE v4.0.0<br>
+                SECURE ENDPOINT: 4841
+            </div>
+        </header>
+
+        <div class="card">
+            <h2>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <path d="M12 8v8m-4-4h8" />
+                </svg>
+                Robot IRB 6700
+            </h2>
+            <div class="data-row">
+                <div class="label">Operación Crítica</div>
+                <span id="robot-status-badge" class="status-badge">Functional</span>
+            </div>
+            <div class="data-row">
+                <div class="label">Consumo de Carga</div>
+                <div class="value-display"><span id="robot-power">0.0</span> <span class="unit">kW</span></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 4v6h-6" />
+                    <path d="M20.49 15a9 9 0 11-2.12-9.36L23 10" />
+                </svg>
+                Drive ACS880
+            </h2>
+            <div class="data-row">
+                <div class="label">Frecuencia Motor</div>
+                <div class="value-display"><span id="drive-speed">1500</span> <span class="unit">RPM</span></div>
+            </div>
+
+            <div class="control-area">
+                <div class="label">Comando de Velocidad</div>
+                <div class="input-group">
+                    <input type="number" id="speed-input" placeholder="Value [RPM]">
+                    <button onclick="changeSpeed()">Execute</button>
+                </div>
+            </div>
+        </div>
+
+        <footer class="footer">
+            INDUSTRIAL AUTOMATION INTELLIGENCE | IEC 62541 STANDARD COMPLIANT
+        </footer>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        // System State
+        let socket;
+        let isDemoMode = false;
+
+        // UI Elements
+        const powerEl = document.getElementById('robot-power');
+        const speedEl = document.getElementById('drive-speed');
+        const badgeEl = document.getElementById('robot-status-badge');
+        const statusMetaEl = document.querySelector('.meta-info');
+
+        function updateUI(data) {
+            powerEl.innerText = data.powerConsumption.toFixed(2);
+            speedEl.innerText = data.speedSetpoint;
+
+            if (data.robotStatus.includes('Warning') || data.robotStatus.includes('CRITICAL')) {
+                badgeEl.innerText = data.robotStatus;
+                badgeEl.className = 'status-badge status-warning';
+            } else {
+                badgeEl.innerText = 'Functional';
+                badgeEl.className = 'status-badge';
+            }
+        }
+
+        function startDemoMode() {
+            isDemoMode = true;
+            statusMetaEl.innerHTML = "OPC-UA CORE v4.0.0<br><span style='color: #ffaa00'>DEMO MODE (STATIC)</span>";
+            console.log("Starting Demo Mode...");
+
+            let mockSpeed = 1500;
+            setInterval(() => {
+                const mockData = {
+                    powerConsumption: 3.5 + (mockSpeed / 1000) * 1.5 + Math.random(),
+                    speedSetpoint: mockSpeed,
+                    robotStatus: mockSpeed > 2800 ? "CRITICAL: High Tension" : "Operational"
+                };
+                updateUI(mockData);
+            }, 1000);
+
+            window.changeSpeed = () => {
+                const input = document.getElementById('speed-input');
+                const val = parseFloat(input.value);
+                if (!isNaN(val)) {
+                    mockSpeed = val;
+                    input.value = '';
+                }
+            };
+        }
+
+        // Initialize Connection
+        if (typeof io !== 'undefined') {
+            socket = io();
+            socket.on('telemetry', updateUI);
+
+            window.changeSpeed = () => {
+                const input = document.getElementById('speed-input');
+                const val = parseFloat(input.value);
+                if (!isNaN(val)) {
+                    socket.emit('set-speed', val);
+                    input.value = '';
+                }
+            };
+
+            socket.on('connect', () => {
+                statusMetaEl.innerHTML = "OPC-UA CORE v4.0.0<br><span style='color: #00ff88'>CONNECTED TO GATEWAY</span>";
+            });
+
+            socket.on('disconnect', () => {
+                statusMetaEl.innerHTML = "OPC-UA CORE v4.0.0<br><span style='color: #ff0000'>DISCONNECTED</span>";
+            });
+        } else {
+            startDemoMode();
+        }
+    </script>
+</body>
+
+</html>
